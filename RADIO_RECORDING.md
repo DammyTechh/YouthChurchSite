@@ -20,6 +20,7 @@ website reads.
 | Database table | `radio_recordings` (migration `20260429000002`) | Stores one row per broadcast |
 | Storage bucket | `radio-recordings` (public) | Holds the actual MP3 files |
 | Website page | `src/pages/RadioLive.tsx` | Lists past broadcasts and plays them |
+| Admin screen | `src/components/admin/AdminRadio.tsx` | Upload, rename, publish, delete and record by hand |
 
 ---
 
@@ -40,6 +41,40 @@ GitHub cron (daily)
       ▼
 [ Website /radio page ]  reads radio_recordings  ──►  "Past Broadcasts" list
 ```
+
+---
+
+## If recordings stopped appearing (fixed December 2026)
+
+The workflow had a shell bug that made it fail **every single run**, including
+the runs where everything else was fine.
+
+The "Test stream URL reachability" step ended on this line:
+
+```bash
+[ "$HTTP" -ge 400 ] && [ "$HTTP" -lt 500 ] && { echo "::error::Stream HTTP $HTTP"; exit 1; }
+```
+
+A step's exit code is the exit code of its last command. When the stream was
+healthy `$HTTP` was `200`, so `[ 200 -ge 400 ]` was false, the whole `&&` chain
+returned 1, and the step exited 1. GitHub marked it failed and the job stopped
+before `ffmpeg` ever ran. A broken stream failed correctly; a working one failed
+too.
+
+Every `run:` block now sets `-euo pipefail` and uses explicit `if` blocks
+instead of trailing `&&` one-liners, so a false test can no longer be mistaken
+for an error. Two related problems went with it:
+
+- `ffmpeg ... | tail -20` hid a failing `ffmpeg` behind a successful `tail`.
+  `pipefail` now surfaces it, and a capture under 10 seconds is treated as a
+  failure rather than uploaded as a near-empty file.
+- `cron-recorder/record-and-upload.sh` was missing the `Authorization` header
+  on its call to the edge function, so the Supabase gateway answered 401. The
+  GitHub workflow had been fixed for this; the Render copy had not.
+
+The schedule also moved from `0 4 * * *` to `40 3 * * *` (04:40 Lagos). GitHub's
+scheduler is routinely several minutes late, and occasionally much later than
+that, so the job now starts about 34 minutes before the window and sleeps.
 
 ---
 
@@ -76,12 +111,12 @@ The trigger is defined at the top of the workflow:
 ```yaml
 on:
   schedule:
-    - cron: "0 4 * * *"   # 04:00 UTC = 05:00 Africa/Lagos
+    - cron: "40 3 * * *"   # 03:40 UTC = 04:40 Africa/Lagos
   workflow_dispatch:       # also lets you run it manually
 ```
 
-`04:00 UTC` is **05:00 Lagos** (Lagos is UTC+1 all year, no daylight saving).
-It fires ~14 minutes before the 05:14 broadcast starts, on purpose — GitHub's
+`03:40 UTC` is **04:40 Lagos** (Lagos is UTC+1 all year, no daylight saving).
+It fires ~34 minutes before the 05:14 broadcast starts, on purpose — GitHub's
 cron is often a few minutes late, so the early start plus the "wait" step below
 guarantee the full program is captured.
 
@@ -220,6 +255,16 @@ program automatically each morning.
 | "Cron fired AFTER the window" | GitHub cron was very delayed that day. Rare; the next day recovers on its own. |
 | Recording exists but not on the site | Row's `is_published` is false, or the site is pointed at a different Supabase project. |
 | Recorded dead air / silence | `RADIO_STREAM_URL` points at the wrong stream, or the station wasn't broadcasting. |
+| Every run fails at the stream check | The shell bug described at the top of this file. Make sure you are on the current version of the workflow. |
+
+## Adding a broadcast by hand
+
+When a morning is missed, nobody needs to touch the database. Sign in to
+`/admin`, open **Radio**, set the date, and upload the audio — it goes to the
+same storage bucket and the same `radio_recordings` row the worker would have
+written, and appears on `/radio` straight away. The same screen renames,
+unpublishes and deletes past broadcasts, and can capture the live stream
+directly while the tab is open.
 
 ---
 

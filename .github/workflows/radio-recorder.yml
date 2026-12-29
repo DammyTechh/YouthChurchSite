@@ -1,36 +1,49 @@
-# Records the Morning Devotion broadcast every day from 05:14 to ~05:31
-# Africa/Lagos. Refuses to record at the wrong time even if GitHub
-# cron is severely delayed.
+# Records the Morning Devotion broadcast each morning and publishes it to
+# the site's Radio page.
+#
+# Shell note: every `run:` block below sets `-euo pipefail` and uses explicit
+# `if` blocks rather than trailing `[ test ] && { ... }` one-liners. A step's
+# exit status is the status of its last command, so a trailing test that is
+# false — the normal, healthy case — fails the whole step. That is what used
+# to break the stream check on every single run.
 
 name: Radio Recorder (Morning Devotion)
 
 on:
   schedule:
-    # 04:00 UTC == 05:00 Africa/Lagos (UTC+1, no DST).
-    # Fires ~14 min before the 05:14 broadcast window opens. The job's
-    # "Verify we can hit the window" step then sleeps until 05:14 and records
-    # the full session. It is scheduled deliberately early because GitHub's
-    # cron frequently runs several minutes late — this buffer keeps the daily
-    # recording from being cut short or missed entirely.
-    - cron: "0 4 * * *"
+    # 03:40 UTC == 04:40 Africa/Lagos (UTC+1, no DST).
+    # Scheduled ~34 minutes before the 05:14 window so that GitHub's usual
+    # cron delay still lands well inside it. The job sleeps until 05:14.
+    - cron: "40 3 * * *"
   workflow_dispatch:
     inputs:
       mode:
-        description: "test = record now (60s default) | production = wait for next 05:14 Lagos"
+        description: "test = record now | production = wait for the next 05:14 Lagos window"
         required: false
         default: "test"
         type: choice
         options: [test, production]
       duration_seconds:
-        description: "Recording length in seconds (only used in test mode; default 60)"
+        description: "Recording length in seconds (test mode only)"
         required: false
         default: "60"
 
+concurrency:
+  group: radio-recorder
+  cancel-in-progress: false
+
+env:
+  TZ: Africa/Lagos
+  PROGRAM_NAME: Morning Devotion
+  WINDOW_OPEN: "05:14:00"
+  WINDOW_CLOSE: "05:31:00"
+  MAX_RECORD_SECONDS: "1500"
+
 jobs:
   record:
-    name: Capture & upload morning broadcast
+    name: Capture and publish the morning broadcast
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     steps:
       - name: Validate required secrets
@@ -40,191 +53,246 @@ jobs:
           WEBHOOK_SECRET: ${{ secrets.RADIO_RECORDER_WEBHOOK_SECRET }}
           STREAM_URL: ${{ secrets.RADIO_STREAM_URL }}
         run: |
+          set -euo pipefail
           missing=""
-          [ -z "$SUPABASE_URL"   ] && missing="$missing SUPABASE_URL"
-          [ -z "$SERVICE_ROLE"   ] && missing="$missing SUPABASE_SERVICE_ROLE_KEY"
-          [ -z "$WEBHOOK_SECRET" ] && missing="$missing RADIO_RECORDER_WEBHOOK_SECRET"
-          [ -z "$STREAM_URL"     ] && missing="$missing RADIO_STREAM_URL"
-          [ -n "$missing" ] && { echo "::error::Missing secrets:$missing"; exit 1; }
-          echo "All secrets present."
+          if [ -z "${SUPABASE_URL}"   ]; then missing="${missing} SUPABASE_URL"; fi
+          if [ -z "${SERVICE_ROLE}"   ]; then missing="${missing} SUPABASE_SERVICE_ROLE_KEY"; fi
+          if [ -z "${WEBHOOK_SECRET}" ]; then missing="${missing} RADIO_RECORDER_WEBHOOK_SECRET"; fi
+          if [ -z "${STREAM_URL}"     ]; then missing="${missing} RADIO_STREAM_URL"; fi
+          if [ -n "${missing}" ]; then
+            echo "::error::Missing repository secrets:${missing}"
+            echo "Set them under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          echo "All four secrets are present."
 
-      - name: Install ffmpeg + curl + jq
+      - name: Install ffmpeg, curl and jq
         run: |
+          set -euo pipefail
           sudo apt-get update -y
-          sudo apt-get install -y ffmpeg curl jq
+          sudo apt-get install -y --no-install-recommends ffmpeg curl jq
+          ffmpeg -version | head -1
 
-      - name: Determine mode + show current Lagos time
+      - name: Work out the mode and today's date
         id: ctx
         run: |
-          export TZ="Africa/Lagos"
-          NOW_LAGOS_HMS="$(date '+%H:%M:%S')"
-          BCAST_DATE="$(date '+%F')"
+          set -euo pipefail
           if [ "${{ github.event_name }}" = "schedule" ]; then
             MODE="production"
           else
             MODE="${{ github.event.inputs.mode }}"
-            [ -z "$MODE" ] && MODE="test"
+            if [ -z "${MODE}" ]; then MODE="test"; fi
           fi
-          echo "Current Lagos time: $NOW_LAGOS_HMS"
-          echo "Broadcast date: $BCAST_DATE"
-          echo "Mode: $MODE"
-          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
-          echo "broadcast_date=$BCAST_DATE" >> "$GITHUB_OUTPUT"
+          echo "Lagos time now : $(date '+%H:%M:%S')"
+          echo "Broadcast date : $(date '+%F')"
+          echo "Mode           : ${MODE}"
+          {
+            echo "mode=${MODE}"
+            echo "broadcast_date=$(date '+%F')"
+          } >> "$GITHUB_OUTPUT"
 
-      - name: Verify we can hit the 05:14 Lagos window
+      - name: Wait for the broadcast window
         if: steps.ctx.outputs.mode == 'production'
         run: |
-          export TZ="Africa/Lagos"
+          set -euo pipefail
           NOW_S="$(date +%s)"
-          OPEN_S="$(date -d 'today 05:14:00' +%s)"
-          CLOSE_S="$(date -d 'today 05:31:00' +%s)"
-          if [ "$NOW_S" -ge "$CLOSE_S" ]; then
-            echo "::error::Cron fired AFTER the broadcast window ended (now > 05:31 Lagos)."
-            echo "Today's broadcast was missed due to GitHub cron delay. No recording made."
+          OPEN_S="$(date -d "today ${WINDOW_OPEN}" +%s)"
+          CLOSE_S="$(date -d "today ${WINDOW_CLOSE}" +%s)"
+
+          if [ "${NOW_S}" -ge "${CLOSE_S}" ]; then
+            echo "::error::This run started after the window closed (now is past ${WINDOW_CLOSE} Lagos)."
+            echo "GitHub's scheduler was delayed by more than 50 minutes. Nothing was recorded."
+            echo "You can upload the audio by hand from the Radio tab in the admin panel."
             exit 1
           fi
-          if [ "$NOW_S" -lt "$OPEN_S" ]; then
-            DIFF=$(( OPEN_S - NOW_S ))
-            MIN=$(( DIFF / 60 ))
-            echo "Sleeping ${MIN}m until 05:14 Lagos..."
-            sleep "$DIFF"
-            echo "Reached 05:14 Lagos."
+
+          if [ "${NOW_S}" -lt "${OPEN_S}" ]; then
+            WAIT=$(( OPEN_S - NOW_S ))
+            echo "Sleeping $(( WAIT / 60 ))m $(( WAIT % 60 ))s until ${WINDOW_OPEN} Lagos."
+            sleep "${WAIT}"
+            echo "Window is open."
           else
             LATE=$(( NOW_S - OPEN_S ))
-            MIN=$(( LATE / 60 ))
-            echo "::warning::Cron fired ${MIN} min after 05:14. Capturing remaining time."
+            echo "::warning::Started $(( LATE / 60 )) min into the window. Capturing what is left."
           fi
 
-      - name: Check for existing real recording (test mode)
+      - name: Refuse to overwrite a real recording with a test clip
         if: steps.ctx.outputs.mode == 'test'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           BCAST_DATE: ${{ steps.ctx.outputs.broadcast_date }}
         run: |
-          set -e
-          RES=$(curl -sS \
-            "${SUPABASE_URL}/rest/v1/radio_recordings?broadcast_date=eq.${BCAST_DATE}&program_name=eq.Morning%20Devotion&select=duration_seconds" \
+          set -euo pipefail
+          PROGRAM_ENC="$(jq -rn --arg v "${PROGRAM_NAME}" '$v|@uri')"
+          RES="$(curl -sS \
+            "${SUPABASE_URL}/rest/v1/radio_recordings?broadcast_date=eq.${BCAST_DATE}&program_name=eq.${PROGRAM_ENC}&select=duration_seconds" \
             -H "apikey: ${SERVICE_ROLE}" \
-            -H "Authorization: Bearer ${SERVICE_ROLE}")
-          DUR=$(echo "$RES" | jq -r '.[0].duration_seconds // 0')
-          echo "Existing duration today: ${DUR}s"
-          if [ "$DUR" -ge 600 ]; then
-            echo "::error::Today already has a real recording (${DUR}s). Refusing to overwrite."
+            -H "Authorization: Bearer ${SERVICE_ROLE}")"
+          DUR="$(printf '%s' "${RES}" | jq -r 'if type=="array" and length>0 then (.[0].duration_seconds // 0) else 0 end' 2>/dev/null || echo 0)"
+          echo "Existing recording for ${BCAST_DATE}: ${DUR}s"
+          if [ "${DUR}" -ge 600 ]; then
+            echo "::error::${BCAST_DATE} already has a ${DUR}s recording. Refusing to replace it with a test clip."
             exit 1
           fi
 
-      - name: Compute recording duration
+      - name: Work out how long to record
         id: dur
         run: |
-          export TZ="Africa/Lagos"
+          set -euo pipefail
           if [ "${{ steps.ctx.outputs.mode }}" = "test" ]; then
             D="${{ github.event.inputs.duration_seconds }}"
-            [ -z "$D" ] && D=60
-            echo "Test mode — recording $D seconds"
+            if [ -z "${D}" ]; then D=60; fi
+            echo "Test mode: recording ${D}s."
           else
             NOW_S="$(date +%s)"
-            CLOSE_S="$(date -d 'today 05:31:00' +%s)"
+            CLOSE_S="$(date -d "today ${WINDOW_CLOSE}" +%s)"
             D=$(( CLOSE_S - NOW_S ))
-            [ "$D" -le 0 ] && { echo "::error::No time left in window"; exit 1; }
-            [ "$D" -gt 1200 ] && D=1200
-            echo "Production mode — recording $D seconds"
+            if [ "${D}" -le 30 ]; then
+              echo "::error::Only ${D}s left in the window — not worth recording."
+              exit 1
+            fi
+            if [ "${D}" -gt "${MAX_RECORD_SECONDS}" ]; then D="${MAX_RECORD_SECONDS}"; fi
+            echo "Production mode: recording ${D}s, until ${WINDOW_CLOSE} Lagos."
           fi
-          echo "duration=$D" >> "$GITHUB_OUTPUT"
+          echo "duration=${D}" >> "$GITHUB_OUTPUT"
 
-      - name: Test stream URL reachability
+      - name: Check the stream is up
         env:
           STREAM_URL: ${{ secrets.RADIO_STREAM_URL }}
         run: |
-          set +e
-          HTTP=$(curl -sS -o /tmp/probe -w "%{http_code}" --max-time 8 "$STREAM_URL" || true)
-          echo "Stream HTTP: $HTTP"
-          [ "$HTTP" = "000" ] && { echo "::error::Stream unreachable"; exit 1; }
-          [ "$HTTP" -ge 400 ] && [ "$HTTP" -lt 500 ] && { echo "::error::Stream HTTP $HTTP"; exit 1; }
+          set -uo pipefail
+          # A live stream never ends, so curl is expected to hit --max-time and
+          # exit non-zero. Only the HTTP status matters here.
+          HTTP="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "${STREAM_URL}" 2>/dev/null || true)"
+          echo "Stream responded with HTTP ${HTTP}."
 
-      - name: Record stream with ffmpeg
+          if [ "${HTTP}" = "000" ] || [ -z "${HTTP}" ]; then
+            echo "::error::Could not reach RADIO_STREAM_URL at all. Check the URL and that the station is online."
+            exit 1
+          fi
+          if [ "${HTTP}" -ge 400 ]; then
+            echo "::error::Stream returned HTTP ${HTTP}. Check RADIO_STREAM_URL."
+            exit 1
+          fi
+          echo "Stream is reachable."
+
+      - name: Record the stream
         id: record
         env:
           STREAM_URL: ${{ secrets.RADIO_STREAM_URL }}
           DURATION: ${{ steps.dur.outputs.duration }}
         run: |
-          set -e
-          export TZ="Africa/Lagos"
+          set -euo pipefail
           STARTED_AT="$(date -u +%FT%TZ)"
-          STARTED_LAGOS="$(date '+%Y-%m-%d %H:%M:%S %Z')"
-          echo "Recording starts: $STARTED_LAGOS"
-          ffmpeg -hide_banner -loglevel info \
-            -reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5 \
-            -i "$STREAM_URL" \
-            -t "$DURATION" \
+          echo "Recording starts at $(date '+%Y-%m-%d %H:%M:%S %Z') for ${DURATION}s."
+
+          # pipefail is on, so a failing ffmpeg is not hidden by `tee`.
+          ffmpeg -hide_banner -loglevel warning -nostdin \
+            -reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 10 \
+            -i "${STREAM_URL}" \
+            -t "${DURATION}" \
             -vn -ac 2 -ar 44100 \
             -af "loudnorm=I=-16:TP=-1.5:LRA=11,highpass=f=80,lowpass=f=15000" \
             -codec:a libmp3lame -b:a 128k \
-            recording.mp3 2>&1 | tail -20
-          [ ! -s "recording.mp3" ] && { echo "::error::Empty file"; exit 1; }
+            recording.mp3
+
+          if [ ! -s recording.mp3 ]; then
+            echo "::error::ffmpeg produced an empty file."
+            exit 1
+          fi
+
           SIZE="$(stat -c%s recording.mp3)"
           DUR="$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 recording.mp3 | cut -d. -f1)"
-          echo "started_at=$STARTED_AT" >> "$GITHUB_OUTPUT"
-          echo "size=$SIZE" >> "$GITHUB_OUTPUT"
-          echo "duration=$DUR" >> "$GITHUB_OUTPUT"
-          echo "Captured ${SIZE} bytes / ${DUR} seconds"
+          if [ -z "${DUR}" ]; then DUR=0; fi
 
-      - name: Upload to Supabase Storage
+          if [ "${DUR}" -lt 10 ]; then
+            echo "::error::Only captured ${DUR}s of audio — treating that as a failed recording."
+            exit 1
+          fi
+
+          echo "Captured ${SIZE} bytes / ${DUR} seconds."
+          {
+            echo "started_at=${STARTED_AT}"
+            echo "size=${SIZE}"
+            echo "duration=${DUR}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Upload the MP3 to Supabase Storage
         id: upload
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           BCAST_DATE: ${{ steps.ctx.outputs.broadcast_date }}
         run: |
-          set -e
+          set -euo pipefail
           STORAGE_PATH="radio/${BCAST_DATE}.mp3"
-          UPLOAD_URL="${SUPABASE_URL}/storage/v1/object/radio-recordings/${STORAGE_PATH}"
-          HTTP=$(curl -sS -o upload.json -w "%{http_code}" -X POST "$UPLOAD_URL" \
+          HTTP="$(curl -sS -o upload.json -w '%{http_code}' -X POST \
+            "${SUPABASE_URL}/storage/v1/object/radio-recordings/${STORAGE_PATH}" \
             -H "Authorization: Bearer ${SERVICE_ROLE}" \
             -H "apikey: ${SERVICE_ROLE}" \
             -H "Content-Type: audio/mpeg" \
             -H "x-upsert: true" \
-            --data-binary @recording.mp3)
-          echo "HTTP $HTTP"
-          cat upload.json
+            --data-binary @recording.mp3)"
+          echo "Storage responded with HTTP ${HTTP}."
+          cat upload.json || true
           echo ""
-          [ "$HTTP" -ge 300 ] && exit 1
-          echo "storage_path=$STORAGE_PATH" >> "$GITHUB_OUTPUT"
+          if [ "${HTTP}" -ge 300 ]; then
+            echo "::error::Upload failed. Check the radio-recordings bucket exists and the service-role key is right."
+            exit 1
+          fi
+          echo "storage_path=${STORAGE_PATH}" >> "$GITHUB_OUTPUT"
 
-      - name: Register recording row
+      - name: Register the recording so the site can see it
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          WEBHOOK_SECRET: ${{ secrets.RADIO_RECORDER_WEBHOOK_SECRET }}
           SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          WEBHOOK_SECRET: ${{ secrets.RADIO_RECORDER_WEBHOOK_SECRET }}
           BCAST_DATE: ${{ steps.ctx.outputs.broadcast_date }}
           STARTED_AT: ${{ steps.record.outputs.started_at }}
           STORAGE_PATH: ${{ steps.upload.outputs.storage_path }}
           DURATION: ${{ steps.record.outputs.duration }}
           SIZE: ${{ steps.record.outputs.size }}
         run: |
-          set -e
-          ENDED_AT="$(date -u +%FT%TZ)"
-          PAYLOAD=$(jq -n \
-            --arg date "$BCAST_DATE" --arg started "$STARTED_AT" \
-            --arg ended "$ENDED_AT" --arg path "$STORAGE_PATH" \
-            --argjson dur "${DURATION:-0}" --argjson size "${SIZE:-0}" \
-            '{broadcast_date: $date, broadcast_started_at: $started, broadcast_ended_at: $ended,
-              storage_path: $path, duration_seconds: $dur, file_size_bytes: $size,
-              program_name: "Morning Devotion", title: ("Morning Devotion — " + $date)}')
-          HTTP=$(curl -sS -o register.json -w "%{http_code}" -X POST \
+          set -euo pipefail
+          PAYLOAD="$(jq -n \
+            --arg date    "${BCAST_DATE}" \
+            --arg started "${STARTED_AT}" \
+            --arg ended   "$(date -u +%FT%TZ)" \
+            --arg path    "${STORAGE_PATH}" \
+            --arg program "${PROGRAM_NAME}" \
+            --argjson dur  "${DURATION:-0}" \
+            --argjson size "${SIZE:-0}" \
+            '{broadcast_date: $date,
+              broadcast_started_at: $started,
+              broadcast_ended_at: $ended,
+              storage_path: $path,
+              duration_seconds: $dur,
+              file_size_bytes: $size,
+              program_name: $program,
+              title: ($program + " — " + $date)}')"
+
+          HTTP="$(curl -sS -o register.json -w '%{http_code}' -X POST \
             "${SUPABASE_URL}/functions/v1/radio-recorder" \
             -H "Authorization: Bearer ${SERVICE_ROLE}" \
             -H "apikey: ${SERVICE_ROLE}" \
             -H "Content-Type: application/json" \
             -H "x-recorder-secret: ${WEBHOOK_SECRET}" \
-            -d "$PAYLOAD")
-          echo "HTTP $HTTP"
-          cat register.json
+            -d "${PAYLOAD}")"
+          echo "Edge function responded with HTTP ${HTTP}."
+          cat register.json || true
           echo ""
-          [ "$HTTP" -ge 300 ] && exit 1
-          echo "Recording registered."
+          if [ "${HTTP}" = "401" ]; then
+            echo "::error::Rejected. RADIO_RECORDER_WEBHOOK_SECRET here must match the same variable on the radio-recorder edge function."
+            exit 1
+          fi
+          if [ "${HTTP}" -ge 300 ]; then
+            echo "::error::Could not register the recording."
+            exit 1
+          fi
+          echo "Published. It is on the radio page now."
 
-      - name: Upload artifact (debug copy)
+      - name: Keep a copy for debugging
         if: always()
         uses: actions/upload-artifact@v4
         with:

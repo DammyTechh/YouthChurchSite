@@ -8,7 +8,7 @@
 # at the right time. The script itself sleeps until 05:14 Africa/Lagos
 # unless RECORD_NOW=1 is set.
 
-set -e
+set -euo pipefail
 
 : "${SUPABASE_URL:?SUPABASE_URL is required}"
 : "${SUPABASE_SERVICE_ROLE_KEY:?SUPABASE_SERVICE_ROLE_KEY is required}"
@@ -64,7 +64,12 @@ fi
 
 SIZE="$(stat -c%s "$OUT" 2>/dev/null || stat -f%z "$OUT")"
 DUR="$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$OUT" | cut -d. -f1)"
-echo "✅ Captured ${SIZE} bytes / ${DUR} seconds"
+if [ -z "$DUR" ]; then DUR=0; fi
+if [ "$DUR" -lt 10 ]; then
+  echo "::error::Only captured ${DUR}s of audio - treating that as a failed recording."
+  exit 1
+fi
+echo "Captured ${SIZE} bytes / ${DUR} seconds."
 
 # ── Upload to Supabase Storage ────────────────────────────────────────
 STORAGE_PATH="radio/${BCAST_DATE}.mp3"
@@ -85,7 +90,7 @@ if [ "$HTTP" -ge 300 ]; then
   echo "::error::Upload failed (HTTP $HTTP)"
   exit 1
 fi
-echo "✅ Upload succeeded."
+echo "Upload succeeded."
 
 # ── Register the recording row ───────────────────────────────────────
 ENDED_AT="$(date -u +%FT%TZ)"
@@ -106,6 +111,8 @@ JSON
 echo "Registering row..."
 HTTP=$(curl -sS -o /tmp/register-resp.json -w "%{http_code}" -X POST \
   "${SUPABASE_URL}/functions/v1/radio-recorder" \
+  -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+  -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
   -H "Content-Type: application/json" \
   -H "x-recorder-secret: ${RADIO_RECORDER_WEBHOOK_SECRET}" \
   -d "$PAYLOAD")
@@ -117,7 +124,7 @@ if [ "$HTTP" -ge 300 ]; then
   echo "::error::Register failed (HTTP $HTTP)"
   exit 1
 fi
-echo "✅ Recording registered. All done."
+echo "Recording registered. All done."
 
 # Clean up local file (Render free tier has limited disk)
 rm -f "$OUT"
