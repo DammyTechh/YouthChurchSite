@@ -1,6 +1,6 @@
-import React from 'react';
-import { ArrowRight, Heart, Users, Star, Calendar, Radio, Play, BookOpen } from 'lucide-react';
+import { ArrowRight, Heart, Users, Star, Calendar, Radio, Play, BookOpen, Mic, Quote } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { RADIO_WINDOW_LABEL } from '../hooks/useRadioWindow';
 import NewMemberForm from '../components/NewMemberForm';
 import UpcomingLiveStreams from '../components/UpcomingLiveStreams';
 
@@ -89,16 +89,18 @@ const Home = () => {
               Discover <span className="text-[#C9A84C]">RuggedYouth</span>
             </h2>
             <p className="text-[#4A4A6A] max-w-xl mx-auto">
-              Explore our community and find your place in God's plan
+              Everything this community does, in one place.
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {[
-              { to: '/programs', icon: <Calendar className="w-6 h-6" />, title: 'Programs', desc: 'Weekly Bible studies, fellowship & community programs', color: '#3D1F6E' },
-              { to: '/radio', icon: <Radio className="w-6 h-6" />, title: 'Radio Live', desc: 'Tune in daily 5:15–5:30 AM for inspiration', color: '#1A3C8C' },
-              { to: '/media', icon: <Play className="w-6 h-6" />, title: 'Media', desc: 'Videos, social posts & all our content in one place', color: '#6B3FA0' },
-              { to: '/blog', icon: <BookOpen className="w-6 h-6" />, title: 'Blog', desc: 'Read, like, share & comment on our latest posts', color: '#C9A84C' },
+              { to: '/programs', icon: <Calendar className="w-6 h-6" />, title: 'Programs', desc: 'Weekly Bible study, fellowship and community programmes', color: '#3D1F6E' },
+              { to: '/radio', icon: <Radio className="w-6 h-6" />, title: 'Radio Live', desc: `Morning Devotion, weekdays ${RADIO_WINDOW_LABEL}`, color: '#1A3C8C' },
+              { to: '/podcast', icon: <Mic className="w-6 h-6" />, title: 'Podcast', desc: 'The P.O.Dcast — longer conversations, on your own time', color: '#6B3FA0' },
+              { to: '/testimonies', icon: <Quote className="w-6 h-6" />, title: 'Testimonies', desc: 'What God has done, in the words of this community', color: '#1A1A2E' },
+              { to: '/media', icon: <Play className="w-6 h-6" />, title: 'Media', desc: 'Videos and social posts, gathered in one place', color: '#4A4A6A' },
+              { to: '/blog', icon: <BookOpen className="w-6 h-6" />, title: 'Blog', desc: 'Read, comment and share the latest writing', color: '#C9A84C' },
             ].map((card) => (
               <Link key={card.to} to={card.to}
                 className="group bg-white rounded-xl p-7 border border-[#EEEAE4] hover:border-[#C9A84C]/40 hover:shadow-lg hover:shadow-[#C9A84C]/8 hover:-translate-y-1 transition-all duration-300">
@@ -109,7 +111,7 @@ const Home = () => {
                 <h3 className="font-display text-lg font-semibold text-[#1A1A2E] mb-2">{card.title}</h3>
                 <p className="text-sm text-[#4A4A6A] leading-relaxed mb-4">{card.desc}</p>
                 <span className="text-xs font-semibold text-[#C9A84C] flex items-center gap-1 group-hover:gap-2 transition-all">
-                  Learn More <ArrowRight className="w-3 h-3" />
+                  Open <ArrowRight className="w-3 h-3" />
                 </span>
               </Link>
             ))}

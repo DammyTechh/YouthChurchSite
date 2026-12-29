@@ -1,3 +1,15 @@
+/*
+ * Stacking order used across the site:
+ *   30  sticky admin header
+ *   50  site header, admin sidebar drawer
+ *   60  this live-stream promo
+ *   70  public dialogs (testimony form)
+ *   80  admin dialogs (podcast episode form)
+ * 9999  toast notifications
+ *
+ * The promo sits below the dialogs on purpose: it used to be at 100 and
+ * would cover a form somebody was halfway through filling in.
+ */
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { X, Play, Radio as RadioIcon } from 'lucide-react';
@@ -87,7 +99,7 @@ const LiveAdPopup: React.FC = () => {
   // Display style branches
   if (ad.display_style === 'banner') {
     return (
-      <div className="fixed top-0 left-0 right-0 z-[100] bg-gradient-to-r from-red-600 to-[#C9A84C] text-white px-4 py-2.5 flex items-center justify-between shadow-lg">
+      <div className="fixed top-0 left-0 right-0 z-[60] bg-gradient-to-r from-red-600 to-[#C9A84C] text-white px-4 py-2.5 flex items-center justify-between shadow-lg">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-2 h-2 rounded-full bg-white animate-pulse flex-shrink-0" />
           <p className="text-sm font-medium truncate">
@@ -105,7 +117,7 @@ const LiveAdPopup: React.FC = () => {
 
   if (ad.display_style === 'modal') {
     return (
-      <div className="fixed inset-0 z-[100] bg-black/70 backdrop-blur flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-[60] bg-black/70 backdrop-blur flex items-center justify-center p-4">
         <div className="bg-[#1A1A2E] border border-[#C9A84C]/30 rounded-2xl max-w-md w-full p-6 relative">
           <button onClick={dismiss} className="absolute top-3 right-3 p-1.5 rounded-lg hover:bg-white/10 text-white/60"><X className="w-5 h-5" /></button>
           {ad.image_url
@@ -128,7 +140,7 @@ const LiveAdPopup: React.FC = () => {
 
   if (ad.display_style === 'toast') {
     return (
-      <div className="fixed top-20 right-4 z-[100] bg-[#1A1A2E] border border-[#C9A84C]/30 rounded-xl shadow-2xl p-3 max-w-xs flex items-start gap-3">
+      <div className="fixed top-20 right-4 z-[60] bg-[#1A1A2E] border border-[#C9A84C]/30 rounded-xl shadow-2xl p-3 max-w-xs flex items-start gap-3">
         <div className="w-9 h-9 rounded-lg bg-red-600 flex-shrink-0 flex items-center justify-center">
           <RadioIcon className="w-4 h-4 text-white" />
         </div>
@@ -144,7 +156,7 @@ const LiveAdPopup: React.FC = () => {
 
   // default: corner card (bottom-right)
   return (
-    <div className="fixed bottom-4 right-4 z-[100] bg-[#1A1A2E] border border-[#C9A84C]/30 rounded-xl shadow-2xl overflow-hidden max-w-xs animate-[fadeInUp_0.3s_ease-out]">
+    <div className="fixed bottom-4 right-4 z-[60] bg-[#1A1A2E] border border-[#C9A84C]/30 rounded-xl shadow-2xl overflow-hidden max-w-xs animate-[fadeInUp_0.3s_ease-out]">
       <style>{`@keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }`}</style>
       <button onClick={dismiss} className="absolute top-2 right-2 p-1 rounded-lg bg-black/40 hover:bg-black/60 text-white/80 z-10"><X className="w-3.5 h-3.5" /></button>
       {ad.image_url

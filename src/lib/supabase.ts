@@ -60,7 +60,7 @@ export interface BlogPost {
   content: string
   excerpt: string
   media_url?: string
-  media_type?: 'image' | 'video' | 'audio' | 'text'
+  media_type?: 'image' | 'video' | 'audio' | 'text' | 'flyer' | 'link'
   author_name: string
   tags?: string[]
   is_published: boolean
@@ -200,6 +200,81 @@ export interface RadioRecording {
   is_published?: boolean
   created_at?: string
 }
+
+// ─── Podcast ─────────────────────────────────────────────────────────
+
+export interface PodcastEpisode {
+  id?: string
+  show_name: string
+  title: string
+  slug?: string
+  summary?: string
+  show_notes?: string
+  episode_number?: number | null
+  season?: number | null
+  guest?: string
+  audio_url: string
+  storage_path?: string
+  cover_url?: string
+  duration_seconds?: number | null
+  file_size_bytes?: number | null
+  published_at?: string
+  is_published?: boolean
+  play_count?: number
+  created_at?: string
+  updated_at?: string
+}
+
+// ─── Testimonies ─────────────────────────────────────────────────────
+
+export type TestimonyCategory =
+  | 'salvation' | 'healing' | 'provision' | 'academics' | 'career'
+  | 'family' | 'protection' | 'deliverance' | 'other'
+
+export type TestimonyStatus = 'pending' | 'published' | 'archived'
+export type NameDisplay = 'full' | 'first' | 'initials' | 'anonymous'
+
+/** Full row — admin only. Holds contact details. */
+export interface Testimony {
+  id?: string
+  full_name: string
+  email?: string
+  phone?: string
+  location?: string
+  name_display: NameDisplay
+  title: string
+  body: string
+  category: TestimonyCategory
+  status: TestimonyStatus
+  is_featured: boolean
+  admin_note?: string
+  reviewed_at?: string
+  created_at?: string
+}
+
+/** What visitors see — read from the published_testimonies view. */
+export interface PublishedTestimony {
+  id: string
+  display_name: string
+  location?: string | null
+  title: string
+  body: string
+  category: TestimonyCategory
+  is_featured: boolean
+  created_at: string
+}
+
+export const TESTIMONY_CATEGORIES: { value: TestimonyCategory; label: string }[] = [
+  { value: 'salvation',   label: 'Salvation' },
+  { value: 'healing',     label: 'Healing' },
+  { value: 'provision',   label: 'Provision' },
+  { value: 'academics',   label: 'Academics' },
+  { value: 'career',      label: 'Career & Work' },
+  { value: 'family',      label: 'Family' },
+  { value: 'protection',  label: 'Protection' },
+  { value: 'deliverance', label: 'Deliverance' },
+  { value: 'other',       label: 'Other' },
+]
 
 export interface LiveAd {
   id?: string

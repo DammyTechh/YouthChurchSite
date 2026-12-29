@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { BookOpen, Users, Music, Heart, Calendar, MapPin, Clock, Image as ImageIcon } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { BookOpen, Users, Music, Heart, Calendar, MapPin, Clock } from 'lucide-react';
 import { supabase, UpcomingEvent, Program } from '../lib/supabase';
 import UpcomingLiveStreams from '../components/UpcomingLiveStreams';
 

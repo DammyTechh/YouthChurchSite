@@ -57,10 +57,10 @@ const OfflineState: React.FC = () => {
       .order('scheduled_for', { ascending: true })
       .limit(1)
       .maybeSingle()
-      .then(({ data, error }) => {
-        if (!error && data) setNext(data as LiveStream);
-      })
-      .catch(() => { /* table missing — ignore */ });
+      .then(
+        ({ data, error }) => { if (!error && data) setNext(data as LiveStream); },
+        () => { /* table missing — ignore */ },
+      );
   }, []);
 
   return (

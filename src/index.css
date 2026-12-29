@@ -1,4 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@400;500&display=swap');
+/* Fonts are linked from index.html so the browser can start fetching them
+   without waiting for this stylesheet to download and parse. */
 
 @tailwind base;
 @tailwind components;
@@ -30,12 +31,21 @@ body {
 
 h1, h2, h3 { font-family: 'Playfair Display', serif; }
 
+/* Keyboard focus was invisible everywhere before this. */
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+:focus:not(:focus-visible) { outline: none; }
+
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: var(--mist); }
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(to bottom, var(--gold), var(--purple-mid));
+  background: rgba(201, 168, 76, 0.55);
   border-radius: 3px;
 }
+::-webkit-scrollbar-thumb:hover { background: rgba(201, 168, 76, 0.8); }
 
 @keyframes fadeInUp {
   from { opacity: 0; transform: translateY(24px); }
@@ -52,10 +62,6 @@ h1, h2, h3 { font-family: 'Playfair Display', serif; }
 @keyframes float {
   0%, 100% { transform: translateY(0px); }
   50%       { transform: translateY(-8px); }
-}
-@keyframes shimmer-line {
-  0%   { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
 }
 
 .animate-fadeInUp    { animation: fadeInUp 0.6s ease-out forwards; }
@@ -150,3 +156,14 @@ input.auth-input:-webkit-autofill:active {
 }
 .auth-input { color: #ffffff !important; caret-color: #ffffff !important; }
 .auth-input::placeholder { color: rgba(255,255,255,0.35) !important; }
+
+/* Respect the reader's motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

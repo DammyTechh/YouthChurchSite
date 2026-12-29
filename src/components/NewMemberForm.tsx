@@ -35,7 +35,7 @@ const NewMemberForm = () => {
 
   if (status === 'success') {
     return (
-      <section className="py-20 bg-[#1A1A2E] relative overflow-hidden">
+      <section id="join" className="py-20 bg-[#1A1A2E] relative overflow-hidden scroll-mt-24">
         <div className="absolute inset-0 opacity-30" style={{backgroundImage:'radial-gradient(ellipse at 20% 50%, #3D1F6E 0%, transparent 60%), radial-gradient(ellipse at 80% 50%, #1A3C8C 0%, transparent 60%)'}} />
         <div className="relative z-10 container mx-auto px-4 max-w-2xl text-center">
           <div className="w-20 h-20 rounded-full bg-[#C9A84C]/15 border border-[#C9A84C]/30 flex items-center justify-center mx-auto mb-6">
@@ -57,7 +57,7 @@ const NewMemberForm = () => {
   }
 
   return (
-    <section className="py-20 bg-[#1A1A2E] relative overflow-hidden">
+    <section id="join" className="py-20 bg-[#1A1A2E] relative overflow-hidden scroll-mt-24">
       {/* Background */}
       <div className="absolute inset-0 opacity-40" style={{backgroundImage:'radial-gradient(ellipse at 20% 50%, #3D1F6E 0%, transparent 55%), radial-gradient(ellipse at 80% 50%, #1A3C8C 0%, transparent 55%)'}} />
       <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#C9A84C]/40 to-transparent" />

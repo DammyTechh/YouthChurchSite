@@ -6,70 +6,70 @@ import { SOCIALS, WHATSAPP_URL } from '../lib/socials';
 
 const COORDINATORS = [
   {
-    img:      'https://imgur.com/IiEMPU2.png',
+    img:      'https://i.imgur.com/IiEMPU2.png',
     name:     'Bro. Adeyemo Damilare',
     aka:      'Vindicated',
     role:     'General Youth P.R.O',
     initial:  'D',
   },
   {
-    img:      'https://imgur.com/hc0bxrY.png',
+    img:      'https://i.imgur.com/hc0bxrY.png',
     name:     'Miss Aisha Daramola',
     aka:      null,
     role:     'Assistant P.R.O',
     initial:  'A',
   },
   {
-    img:      'https://imgur.com/6juI44S.png',
+    img:      'https://i.imgur.com/6juI44S.png',
     name:     'Bro. Ayomitunde Usman',
     aka:      'Akaweje',
     role:     'General Youth Welfare',
     initial:  'A',
   },
   {
-    img:      'https://imgur.com/sdP5KKi.png',
+    img:      'https://i.imgur.com/sdP5KKi.png',
     name:     'Bro. Oluwatobiloba Kayode',
     aka:      'Asiwaju',
     role:     'General Accountant',
     initial:  'O',
   },
   {
-    img:      'https://imgur.com/rJTXlSH.png',
+    img:      'https://i.imgur.com/rJTXlSH.png',
     name:     'Mr. Adewunmi',
     aka:      'Smart',
     role:     'General Youth Secretary',
     initial:  'A',
   },
   {
-    img:      'https://imgur.com/GqwNIW9.png',
+    img:      'https://i.imgur.com/GqwNIW9.png',
     name:     'Mr. Dolapo Bolakale',
     aka:      'H.R',
     role:     'General Youth Coordinator',
     initial:  'D',
   },
   {
-    img:      'https://imgur.com/9QiTUCF.png',
+    img:      'https://i.imgur.com/9QiTUCF.png',
     name:     'Mrs. Bello',
     aka:      null,
     role:     'Assistant Youth Welfare',
     initial:  'B',
   },
   {
-    img:      'https://imgur.com/wEQA5Cp.png',
+    img:      'https://i.imgur.com/wEQA5Cp.png',
     name:     'Mrs. Damola Obisesan',
     aka:      'Mummy G.O',
     role:     'Youth Overseer',
     initial:  'D',
   },
   {
-    img:      'https://imgur.com/92lqpRG.png',
+    img:      'https://i.imgur.com/92lqpRG.png',
     name:     'Mrs. Roda Fadimaji',
     aka:      null,
     role:     'Assistant Accountant',
     initial:  'R',
   },
   {
-    img:      'https://imgur.com/6ljlOG6.png',
+    img:      'https://i.imgur.com/6ljlOG6.png',
     name:     'Miss Sahra Atilade',
     aka:      null,
     role:     'Assistant Youth Secretary',
@@ -204,7 +204,7 @@ const About = () => {
               {/* Photo side */}
               <div className="relative min-h-[340px] lg:min-h-[440px] overflow-hidden bg-[#0F0E1A]">
                 <img
-                  src="https://imgur.com/988yByW.png"
+                  src="https://i.imgur.com/988yByW.png"
                   alt="Prophet Olabode Odunayo & Pastor Mrs. Olufunke Odunayo"
                   className="w-full h-full object-cover object-center opacity-92"
                   style={{ minHeight: '340px' }}
@@ -289,7 +289,7 @@ const About = () => {
             <div className="grid lg:grid-cols-2 gap-0">
               <div className="relative h-72 lg:h-auto min-h-[300px] bg-[#1A1A2E] overflow-hidden">
                 <img
-                  src="https://imgur.com/RAOB6Ej.png"
+                  src="https://i.imgur.com/RAOB6Ej.png"
                   alt="Youth Pastor — RuggedYouth"
                   className="w-full h-full object-cover object-center opacity-90"
                 />

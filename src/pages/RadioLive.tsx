@@ -1,7 +1,7 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Play, Pause, Volume2, Radio, Clock, Calendar, Mic, Lock, ChevronRight, ListMusic } from 'lucide-react';
 import { supabase, RadioRecording } from '../lib/supabase';
-import { useRadioWindow, formatCountdown } from '../hooks/useRadioWindow';
+import { useRadioWindow, formatCountdown, RADIO_WINDOW_LABEL, RADIO_WINDOW_LABEL_TZ } from '../hooks/useRadioWindow';
 
 const LIVE_STREAM_URL = 'https://cast5.my-control-panel.com/proxy/princefm/stream?listening-from-radio-garden=1685336566';
 
@@ -84,7 +84,7 @@ const RadioLive = () => {
     : 'RuggedYouth Radio · Live';
 
   const schedule = [
-    { day: 'Mon – Fri', time: '5:14 – 5:30 AM', title: 'Morning Devotion', desc: 'Scripture, prayer & daily inspiration' },
+    { day: 'Mon – Fri', time: RADIO_WINDOW_LABEL, title: 'Morning Devotion', desc: 'Scripture, prayer & daily inspiration' },
     { day: 'Saturdays', time: '6:00 – 6:30 AM', title: 'Youth Talk',       desc: 'Practical topics for young people' },
     { day: 'Sundays',   time: '7:00 – 7:30 AM', title: 'Word of Faith',    desc: 'Deeper teaching & testimonies' },
   ];
@@ -159,7 +159,7 @@ const RadioLive = () => {
               <div className="mb-4 p-3 rounded-lg border border-amber-400/20 bg-amber-400/5">
                 <p className="text-amber-200/90 text-xs leading-relaxed text-center">
                   <Lock className="w-3 h-3 inline mr-1 -mt-0.5" />
-                  Live radio plays only between <strong>5:14 – 5:31 AM (Africa/Lagos)</strong>. Next broadcast: <strong>{nextOpenLabel}</strong> · in {formatCountdown(millisUntilOpen)}.
+                  Live radio plays only between <strong>{RADIO_WINDOW_LABEL_TZ}</strong>. Next broadcast: <strong>{nextOpenLabel}</strong> · in {formatCountdown(millisUntilOpen)}.
                 </p>
                 <p className="text-white/40 text-xs text-center mt-1.5">You can still play any past broadcast from the archive below.</p>
               </div>
@@ -174,8 +174,8 @@ const RadioLive = () => {
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-white/5 rounded-xl p-4 border border-white/8">
                 <div className="flex items-center gap-2 mb-2"><Clock className="w-4 h-4 text-[#C9A84C]" /><span className="text-white/70 text-xs font-semibold uppercase tracking-wider">Schedule</span></div>
-                <p className="text-white text-sm">Daily · 5:14 – 5:30 AM</p>
-                <p className="text-white/35 text-xs mt-1">~16 min of inspiration</p>
+                <p className="text-white text-sm">Daily · {RADIO_WINDOW_LABEL}</p>
+                <p className="text-white/35 text-xs mt-1">About 16 minutes</p>
               </div>
               <div className="bg-white/5 rounded-xl p-4 border border-white/8">
                 <div className="flex items-center gap-2 mb-2"><Calendar className="w-4 h-4 text-[#C9A84C]" /><span className="text-white/70 text-xs font-semibold uppercase tracking-wider">Next Broadcast</span></div>

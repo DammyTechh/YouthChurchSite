@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { Phone, Mail } from 'lucide-react';
 import { FacebookIcon, InstagramIcon, TikTokIcon, YouTubeIcon, WhatsAppIcon } from './BrandIcons';
@@ -19,6 +18,8 @@ const Footer = () => {
     { label: 'Home',      path: '/'        },
     { label: 'Programs',  path: '/programs' },
     { label: 'Radio Live',path: '/radio'    },
+    { label: 'Podcast',   path: '/podcast'  },
+    { label: 'Testimonies', path: '/testimonies' },
     { label: 'Media',     path: '/media'    },
     { label: 'Blog',      path: '/blog'     },
     { label: 'About Us',  path: '/about'    },
@@ -35,7 +36,7 @@ const Footer = () => {
           <div className="lg:col-span-1">
             <div className="flex items-center gap-3 mb-5">
               <div className="w-10 h-10 rounded-lg overflow-hidden ring-1 ring-[#C9A84C]/30">
-                <img src="https://imgur.com/bdwOYsa.png" alt="RuggedYouth" className="w-full h-full object-cover" />
+                <img src="https://i.imgur.com/bdwOYsa.png" alt="RuggedYouth" className="w-full h-full object-cover" />
               </div>
               <span className="font-display text-lg font-semibold">
                 Rugged<span className="text-[#C9A84C]">Youth</span>

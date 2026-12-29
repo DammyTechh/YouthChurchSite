@@ -13,6 +13,14 @@ const OPEN_MIN = 14;
 const CLOSE_HOUR = 5;
 const CLOSE_MIN = 31; // exclusive
 
+/**
+ * One label for the broadcast time, so the radio page, the home page and the
+ * lock message cannot drift apart again. The window is 05:14 up to but not
+ * including 05:31, so the broadcast itself runs 5:14 to 5:30.
+ */
+export const RADIO_WINDOW_LABEL = '5:14 – 5:30 AM';
+export const RADIO_WINDOW_LABEL_TZ = '5:14 – 5:30 AM (Africa/Lagos)';
+
 interface RadioWindowState {
   isLive: boolean;
   nowHour: number;
