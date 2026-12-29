@@ -5,11 +5,14 @@ import {
   AlertCircle, Menu,
   Lock, Mail, User, Key, Search,
   Heart, MessageCircle, Headphones, Play, Reply, Send,
-  Radio as RadioIcon
+  Radio as RadioIcon, Mic, Quote
 } from 'lucide-react';
 import { supabase, SocialMediaPost, UpcomingEvent, BlogPost, NewMember } from '../lib/supabase';
 import { PlatformIcon } from './BrandIcons';
 import AdminLiveStudio from './AdminLiveStudio';
+import AdminPodcast from './admin/AdminPodcast';
+import AdminTestimonies from './admin/AdminTestimonies';
+import AdminRadio from './admin/AdminRadio';
 
 type DbMediaType = 'text' | 'image' | 'video' | 'audio';
 type UiMediaType = DbMediaType | 'flyer' | 'link';
@@ -94,7 +97,7 @@ const AuthScreen = ({ onAuth }: { onAuth: (user: AuthUser) => void }) => {
     <div className="min-h-screen bg-[#0F0E1A] flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <img src="https://imgur.com/bdwOYsa.png" alt="RuggedYouth" className="w-16 h-16 rounded-2xl mx-auto mb-4 ring-2 ring-[#C9A84C]/30" />
+          <img src="https://i.imgur.com/bdwOYsa.png" alt="RuggedYouth" className="w-16 h-16 rounded-2xl mx-auto mb-4 ring-2 ring-[#C9A84C]/30" />
           <h1 className="font-display text-2xl font-bold text-white">Check Your Email</h1>
         </div>
         <div className="bg-white/5 border border-white/10 rounded-2xl p-8 text-center">
@@ -114,7 +117,7 @@ const AuthScreen = ({ onAuth }: { onAuth: (user: AuthUser) => void }) => {
     <div className="min-h-screen bg-[#0F0E1A] flex items-center justify-center p-4" style={{ backgroundImage: 'radial-gradient(ellipse at 30% 40%, rgba(61,31,110,0.5) 0%, transparent 50%)' }}>
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <img src="https://imgur.com/bdwOYsa.png" alt="RuggedYouth" className="w-16 h-16 rounded-2xl mx-auto mb-4 ring-2 ring-[#C9A84C]/30" />
+          <img src="https://i.imgur.com/bdwOYsa.png" alt="RuggedYouth" className="w-16 h-16 rounded-2xl mx-auto mb-4 ring-2 ring-[#C9A84C]/30" />
           <h1 className="font-display text-2xl font-bold text-white">Rugged<span className="text-[#C9A84C]">Youth</span> Admin</h1>
           <p className="text-white/40 text-sm mt-1">{mode === 'login' ? 'Sign in to your account' : mode === 'register' ? 'Create admin account' : 'Reset your password'}</p>
         </div>
@@ -177,6 +180,9 @@ const Sidebar = ({ user, tab, setTab, setSidebarOpen, onLogout }: SidebarProps) 
   const navItems = [
     { id: 'dashboard', icon: <LayoutDashboard className="w-4 h-4" />, label: 'Dashboard' },
     { id: 'live',     icon: <RadioIcon className="w-4 h-4" />,        label: 'Live Studio' },
+    { id: 'radio',    icon: <Headphones className="w-4 h-4" />,        label: 'Radio' },
+    { id: 'podcast',  icon: <Mic className="w-4 h-4" />,               label: 'Podcast' },
+    { id: 'testimonies', icon: <Quote className="w-4 h-4" />,          label: 'Testimonies' },
     { id: 'posts',     icon: <ImageIcon className="w-4 h-4" />,        label: 'Media Posts' },
     { id: 'events',   icon: <Calendar className="w-4 h-4" />,          label: 'Events' },
     { id: 'blog',     icon: <BookOpen className="w-4 h-4" />,          label: 'Blog' },
@@ -187,7 +193,7 @@ const Sidebar = ({ user, tab, setTab, setSidebarOpen, onLogout }: SidebarProps) 
     <div className="flex flex-col h-full bg-[#111120] border-r border-[#C9A84C]/12">
       <div className="p-5 border-b border-white/6">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg overflow-hidden ring-1 ring-[#C9A84C]/30"><img src="https://imgur.com/bdwOYsa.png" alt="RuggedYouth" className="w-full h-full object-cover" /></div>
+          <div className="w-9 h-9 rounded-lg overflow-hidden ring-1 ring-[#C9A84C]/30"><img src="https://i.imgur.com/bdwOYsa.png" alt="RuggedYouth" className="w-full h-full object-cover" /></div>
           <div><p className="font-display text-sm font-semibold text-white">Rugged<span className="text-[#C9A84C]">Youth</span></p><p className="text-xs text-white/30">Admin Panel</p></div>
         </div>
       </div>
@@ -416,9 +422,9 @@ const EventsTab = ({ events, editEvent, showEventForm, setEditEvent, setShowEven
 
 /* ── Blog Form Modal ── */
 const BLOG_MEDIA_TYPES: { value: UiMediaType; label: string }[] = [
-  { value: 'text', label: '✍️ Text only' }, { value: 'image', label: '🖼️ Image / Photo' },
-  { value: 'video', label: '🎬 Video' }, { value: 'audio', label: '🎙️ Audio / Sermon' },
-  { value: 'flyer', label: '📋 Event Flyer' }, { value: 'link', label: '🔗 External Link' },
+  { value: 'text', label: 'Text only' }, { value: 'image', label: 'Image / Photo' },
+  { value: 'video', label: 'Video' }, { value: 'audio', label: 'Audio / Sermon' },
+  { value: 'flyer', label: 'Event flyer' }, { value: 'link', label: 'External link' },
 ];
 interface BlogFormModalProps { form: BlogFormState; setForm: React.Dispatch<React.SetStateAction<BlogFormState>>; isEditing: boolean; uploading: boolean; uploadProgress: string; tagInput: string; setTagInput: React.Dispatch<React.SetStateAction<string>>; onAddTag: () => void; onUploadFile: (file: File) => void; onSave: () => void; onClose: () => void; }
 const BlogFormModal = ({ form, setForm, isEditing, uploading, uploadProgress, tagInput, setTagInput, onAddTag, onUploadFile, onSave, onClose }: BlogFormModalProps) => (
@@ -478,13 +484,13 @@ const BlogFormModal = ({ form, setForm, isEditing, uploading, uploadProgress, ta
           {(form.tags || []).length > 0 && <div className="flex flex-wrap gap-2">{form.tags!.map(t => (<span key={t} className="flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-[#F5EDD9] text-[#8B6914] border border-[#C9A84C]/20 font-medium">#{t}<button onClick={() => setForm(p => ({ ...p, tags: p.tags?.filter(x => x !== t) }))} className="opacity-50 hover:opacity-100 ml-0.5">×</button></span>))}</div>}
         </div>
         <div className="flex items-center justify-between p-4 bg-[#F8F7F4] rounded-xl border border-[#E2E0DC]">
-          <div><p className="text-sm font-semibold text-[#1A1A2E]">{form.is_published ? '✅ Published — visible to everyone' : '📝 Draft — not visible yet'}</p><p className="text-xs text-[#A8A6A0] mt-0.5">You can always publish or unpublish after saving</p></div>
+          <div><p className="text-sm font-semibold text-[#1A1A2E]">{form.is_published ? 'Published — visible to everyone' : 'Draft — not visible yet'}</p><p className="text-xs text-[#A8A6A0] mt-0.5">You can always publish or unpublish after saving</p></div>
           <button type="button" onClick={() => setForm(p => ({ ...p, is_published: !p.is_published }))} className={`relative w-12 h-6 rounded-full transition-all flex-shrink-0 ${form.is_published ? 'bg-green-500' : 'bg-[#D1D5DB]'}`}><div className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all ${form.is_published ? 'left-6' : 'left-0.5'}`} /></button>
         </div>
       </div>
       <div className="flex gap-3 px-7 py-5 border-t border-[#EEEAE4] bg-[#F8F7F4] rounded-b-2xl">
         <button onClick={onClose} className="flex-1 py-2.5 border border-[#E2E0DC] bg-white text-[#4A4A6A] rounded-xl text-sm font-medium hover:bg-[#EEEAE4] transition-all">Cancel</button>
-        <button onClick={onSave} disabled={uploading} className="flex-1 py-2.5 bg-gradient-to-r from-[#C9A84C] to-[#E8C97A] text-[#1A1A2E] rounded-xl text-sm font-bold hover:opacity-90 transition-all disabled:opacity-50">{isEditing ? 'Update Post' : form.is_published ? '🚀 Publish Now' : '💾 Save Draft'}</button>
+        <button onClick={onSave} disabled={uploading} className="flex-1 py-2.5 bg-gradient-to-r from-[#C9A84C] to-[#E8C97A] text-[#1A1A2E] rounded-xl text-sm font-bold hover:opacity-90 transition-all disabled:opacity-50">{isEditing ? 'Update post' : form.is_published ? 'Publish now' : 'Save draft'}</button>
       </div>
     </div>
   </div>
@@ -633,7 +639,7 @@ const BlogTab = ({ blogPosts, editBlog, showBlogForm, setEditBlog, setShowBlogFo
     const payload = { ...form, media_type: toDbMediaType(form.media_type), title: form.title.trim(), content: form.content.trim(), excerpt: form.excerpt.trim() || form.content.trim().slice(0, 180) + (form.content.length > 180 ? '…' : ''), author_name: form.author_name.trim() || 'RuggedYouth Team' };
     const { error } = editBlog ? await supabase.from('blog_posts').update(payload).eq('id', editBlog.id) : await supabase.from('blog_posts').insert([payload]);
     if (error) { notify('error', error.message); return; }
-    notify('success', editBlog ? 'Post updated!' : payload.is_published ? 'Post published! 🎉' : 'Post saved as draft'); closeForm(); refresh();
+    notify('success', editBlog ? 'Post updated' : payload.is_published ? 'Post published' : 'Post saved as draft'); closeForm(); refresh();
   };
   const del = async (id: string) => {
     if (!confirm('Permanently delete this post and all its comments?')) return;
@@ -646,7 +652,7 @@ const BlogTab = ({ blogPosts, editBlog, showBlogForm, setEditBlog, setShowBlogFo
     setPostComments(prev => prev.map(c => c.id === commentId ? { ...c, admin_reply: reply || undefined, replied_at: reply ? new Date().toISOString() : undefined } : c));
     notify('success', reply ? 'Reply posted!' : 'Reply removed');
   };
-  const togglePublish = async (id: string, current: boolean) => { await supabase.from('blog_posts').update({ is_published: !current }).eq('id', id); notify('success', current ? 'Post unpublished' : 'Post published! 🎉'); refresh(); };
+  const togglePublish = async (id: string, current: boolean) => { await supabase.from('blog_posts').update({ is_published: !current }).eq('id', id); notify('success', current ? 'Post unpublished' : 'Post published'); refresh(); };
   const loadComments = async (postId: string) => { const { data } = await supabase.from('blog_comments').select('*').eq('post_id', postId).order('created_at', { ascending: false }); setPostComments((data as BlogCommentRow[]) || []); setViewComments(postId); };
   const filteredBlog = blogPosts.filter(p => p.title.toLowerCase().includes(blogSearch.toLowerCase()) || (p.author_name || '').toLowerCase().includes(blogSearch.toLowerCase()));
   const typeColors: Record<string, string> = { image: 'bg-blue-50 text-blue-700', video: 'bg-purple-50 text-purple-700', audio: 'bg-green-50 text-green-700', text: 'bg-[#F5EDD9] text-[#8B6914]' };
@@ -806,6 +812,8 @@ const AdminPanel = () => {
 
   const navItems = [
     { id: 'dashboard', label: 'Dashboard' }, { id: 'live', label: 'Live Studio' },
+    { id: 'radio', label: 'Radio' }, { id: 'podcast', label: 'Podcast' },
+    { id: 'testimonies', label: 'Testimonies' },
     { id: 'posts', label: 'Media Posts' },
     { id: 'events', label: 'Events' }, { id: 'blog', label: 'Blog' },
     { id: 'members', label: 'Members' }, { id: 'settings', label: 'Settings' },
@@ -840,6 +848,9 @@ const AdminPanel = () => {
         <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-auto">
           {tab === 'dashboard' && <DashboardTab user={user} socialPosts={socialPosts} events={events} blogPosts={blogPosts} members={members} setTab={setTab} />}
           {tab === 'live'      && <AdminLiveStudio notify={notify} />}
+          {tab === 'radio'     && <AdminRadio notify={notify} />}
+          {tab === 'podcast'   && <AdminPodcast notify={notify} />}
+          {tab === 'testimonies' && <AdminTestimonies notify={notify} />}
           {tab === 'posts'     && <PostsTab socialPosts={socialPosts} editPost={editPost} showPostForm={showPostForm} setEditPost={setEditPost} setShowPostForm={setShowPostForm} notify={notify} refresh={fetchSocialPosts} />}
           {tab === 'events'   && <EventsTab events={events} editEvent={editEvent} showEventForm={showEventForm} setEditEvent={setEditEvent} setShowEventForm={setShowEventForm} notify={notify} refresh={fetchEvents} />}
           {tab === 'blog'     && <BlogTab blogPosts={blogPosts} editBlog={editBlog} showBlogForm={showBlogForm} setEditBlog={setEditBlog} setShowBlogForm={setShowBlogForm} notify={notify} refresh={fetchBlogPosts} />}
