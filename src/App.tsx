@@ -1,70 +1,95 @@
-import React, { useState, useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import Header from './components/Header';
-import Home from './pages/Home';
-import Programs from './pages/Programs';
-import RadioLive from './pages/RadioLive';
-import Media from './pages/Media';
-import About from './pages/About';
-import Blog from './pages/Blog';
-import BlogPost from './pages/BlogPost';
-import AdminPanel from './components/AdminPanel';
-import ConfirmEmail from './pages/ConfirmEmail';
 import Footer from './components/Footer';
-import Preloader from './components/Preloader';
-import LiveViewer from './pages/LiveViewer';
+import Home from './pages/Home';
 import LiveAdPopup from './components/LiveAdPopup';
+import RouteFallback from './components/RouteFallback';
+
+/*
+ * Home ships in the first bundle because it is what most people land on.
+ * Everything else is fetched when it is first visited, which keeps the
+ * initial download small — the admin panel and the live studio alone are
+ * a large share of the code and almost nobody loads them.
+ */
+const Programs     = lazy(() => import('./pages/Programs'));
+const RadioLive    = lazy(() => import('./pages/RadioLive'));
+const LiveViewer   = lazy(() => import('./pages/LiveViewer'));
+const Podcast      = lazy(() => import('./pages/Podcast'));
+const Testimonies  = lazy(() => import('./pages/Testimonies'));
+const Media        = lazy(() => import('./pages/Media'));
+const About        = lazy(() => import('./pages/About'));
+const Blog         = lazy(() => import('./pages/Blog'));
+const BlogPost     = lazy(() => import('./pages/BlogPost'));
+const AdminPanel   = lazy(() => import('./components/AdminPanel'));
+const ConfirmEmail = lazy(() => import('./pages/ConfirmEmail'));
+const NotFound     = lazy(() => import('./pages/NotFound'));
+
+/**
+ * Routing a SPA leaves you wherever the last page was scrolled to, so every
+ * navigation starts at the top — unless the link carries a hash, in which
+ * case we scroll to that section once it has rendered.
+ */
+const ScrollToTop = () => {
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if (!hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+      return;
+    }
+    // The target may belong to a route that is still being fetched.
+    let tries = 0;
+    const find = () => {
+      const el = document.getElementById(hash.slice(1));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      if (tries++ < 20) window.setTimeout(find, 100);
+    };
+    find();
+  }, [pathname, hash]);
+
+  return null;
+};
 
 const AppContent = () => {
-  const [pageLoading, setPageLoading] = useState(false);
   const location = useLocation();
-
-  const isAdmin = location.pathname.startsWith('/admin') || location.pathname.startsWith('/auth');
-
-  const handlePageTransition = () => {
-    setPageLoading(true);
-    setTimeout(() => setPageLoading(false), 600);
-  };
+  const isAdmin =
+    location.pathname.startsWith('/admin') || location.pathname.startsWith('/auth');
 
   return (
     <div className="min-h-screen bg-white">
-      {pageLoading && <Preloader />}
-      {!isAdmin && <Header onNavigate={handlePageTransition} />}
+      <ScrollToTop />
+      {!isAdmin && <Header />}
       {!isAdmin && <LiveAdPopup />}
       <main className={!isAdmin ? 'pt-16 lg:pt-20' : ''}>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/programs" element={<Programs />} />
-          <Route path="/radio" element={<RadioLive />} />
-          <Route path="/live" element={<LiveViewer />} />
-          <Route path="/media" element={<Media />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/blog" element={<Blog />} />
-          <Route path="/blog/:id" element={<BlogPost />} />
-          <Route path="/admin" element={<AdminPanel />} />
-          <Route path="/auth/confirm" element={<ConfirmEmail />} />
-        </Routes>
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/programs" element={<Programs />} />
+            <Route path="/radio" element={<RadioLive />} />
+            <Route path="/live" element={<LiveViewer />} />
+            <Route path="/podcast" element={<Podcast />} />
+            <Route path="/podcast/:slug" element={<Podcast />} />
+            <Route path="/testimonies" element={<Testimonies />} />
+            <Route path="/media" element={<Media />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/blog" element={<Blog />} />
+            <Route path="/blog/:id" element={<BlogPost />} />
+            <Route path="/admin" element={<AdminPanel />} />
+            <Route path="/auth/confirm" element={<ConfirmEmail />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
       </main>
       {!isAdmin && <Footer />}
     </div>
   );
 };
 
-function App() {
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setLoading(false), 2000);
-    return () => clearTimeout(timer);
-  }, []);
-
-  if (loading) return <Preloader />;
-
-  return (
-    <Router>
-      <AppContent />
-    </Router>
-  );
-}
+const App = () => (
+  <Router>
+    <AppContent />
+  </Router>
+);
 
 export default App;
